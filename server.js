@@ -8,31 +8,27 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.get('/', (req, res) => {
-  res.sendFile(__dirname + '/index.html');
+  res.sendFile(__dirname + '/file.html');
 });
 
 const SMALL_BLIND = 10;
 const BIG_BLIND = 20;
 const STARTING_CHIPS = 1000;
 
-let gameMode = 'poker'; // 'poker' | 'blackjack'
-let players = {}; // socket.id -> player object
-let walletLedger = {}; // token/name -> { name, chips }
+let gameMode = 'poker'; 
+let players = {}; 
+let walletLedger = {}; 
 let seatOrder = [];
 let leaderId = null;
-let winnerHistory = [];
 
-// Shared / Poker State
 let deck = [];
 let communityCards = [];
-let plannedBoard = []; // Used for natural deck rigging when cheat mode is active
 let pot = 0;
 let currentBet = 0;
 let dealerIndex = -1;
 let currentTurnIndex = -1;
 let stage = 'Waiting';
 
-// Blackjack State
 let bjDealerHand = [];
 let bjDealerHidden = true;
 
@@ -73,7 +69,6 @@ function syncWallet(player) {
 }
 
 function assignLeader() {
-  // Prefer players who opted in as Dealer
   const volunteers = seatOrder.filter(id => players[id] && players[id].wantsDealer);
   if (volunteers.length > 0) {
     if (!leaderId || !players[leaderId] || !players[leaderId].wantsDealer) {
@@ -111,7 +106,6 @@ function postBlind(idx, amount) {
   pot += actual;
   if (p.chips === 0) p.allIn = true;
   syncWallet(p);
-  io.emit('throwCoins', { playerId: p.id, amount: actual });
 }
 
 function sendPrivateHands() {
@@ -180,12 +174,10 @@ function broadcastState() {
     currentBet,
     stage,
     leaderId,
-    winnerHistory,
     activePlayerId: currentTurnIndex >= 0 ? seatOrder[currentTurnIndex] : null
   });
 }
 
-// --- POKER LOGIC ---
 function resolveShowdown(earlyWinner = null) {
   stage = 'Showdown';
   currentTurnIndex = -1;
@@ -193,14 +185,6 @@ function resolveShowdown(earlyWinner = null) {
   if (earlyWinner) {
     earlyWinner.chips += pot;
     syncWallet(earlyWinner);
-    winnerHistory.unshift({
-      winner: earlyWinner.name,
-      amount: pot,
-      hand: 'Opponents Folded',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
-    if (winnerHistory.length > 15) winnerHistory.pop();
-
     const msg = `${earlyWinner.name} wins $${pot} (everyone else folded)`;
     pot = 0;
     broadcastState();
@@ -226,14 +210,7 @@ function resolveShowdown(earlyWinner = null) {
       players[w.playerId].chips += share;
       syncWallet(players[w.playerId]);
     }
-    winnerHistory.unshift({
-      winner: w.playerName,
-      amount: share,
-      hand: w.descr,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
   });
-  if (winnerHistory.length > 15) winnerHistory.length = 15;
 
   const winnerText = winners.map(w => `${w.playerName} wins $${share} (${w.descr})`).join(' | ');
   pot = 0;
@@ -251,13 +228,13 @@ function advanceStreet() {
   currentBet = 0;
 
   if (stage === 'Pre-Flop') {
-    communityCards.push(plannedBoard[0], plannedBoard[1], plannedBoard[2]);
+    communityCards.push(deck.pop(), deck.pop(), deck.pop());
     stage = 'Flop';
   } else if (stage === 'Flop') {
-    communityCards.push(plannedBoard[3]);
+    communityCards.push(deck.pop());
     stage = 'Turn';
   } else if (stage === 'Turn') {
-    communityCards.push(plannedBoard[4]);
+    communityCards.push(deck.pop());
     stage = 'River';
   } else if (stage === 'River') {
     resolveShowdown();
@@ -293,7 +270,6 @@ function checkStreetComplete() {
   }
 }
 
-// --- BLACKJACK LOGIC ---
 function resolveBlackjackRound() {
   bjDealerHidden = false;
   stage = 'Showdown';
@@ -318,13 +294,11 @@ function resolveBlackjackRound() {
       p.chips += winAmt;
       syncWallet(p);
       results.push(`${p.name} BLACKJACK! (+$${winAmt})`);
-      winnerHistory.unshift({ winner: p.name, amount: winAmt, hand: 'Blackjack 21', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     } else if (dealerScore > 21 || pScore > dealerScore) {
       const winAmt = bet * 2;
       p.chips += winAmt;
       syncWallet(p);
       results.push(`${p.name} Wins (+$${winAmt})`);
-      winnerHistory.unshift({ winner: p.name, amount: winAmt, hand: `BJ ${pScore} vs ${dealerScore}`, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     } else if (pScore === dealerScore) {
       p.chips += bet;
       syncWallet(p);
@@ -335,7 +309,6 @@ function resolveBlackjackRound() {
     p.bet = 0;
   }
 
-  if (winnerHistory.length > 15) winnerHistory.length = 15;
   pot = 0;
   broadcastState();
   io.emit('roundWinner', `Dealer (${dealerScore}): ` + results.join(' | '));
@@ -353,7 +326,6 @@ function advanceBlackjackTurn() {
   resolveBlackjackRound();
 }
 
-// --- SOCKET EVENTS ---
 io.on('connection', (socket) => {
   socket.on('joinGame', (payload) => {
     const rawName = typeof payload === 'object' ? payload.name : payload;
@@ -392,8 +364,7 @@ io.on('connection', (socket) => {
       folded: midHandJoin,
       allIn: savedChips <= 0,
       actedThisStreet: midHandJoin,
-      wantsDealer,
-      cheatMode: false
+      wantsDealer
     };
     seatOrder.push(socket.id);
     syncWallet(players[socket.id]);
@@ -405,7 +376,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Toggle Dealer Preference Menu
   socket.on('toggleDealerPref', (wantsDealer) => {
     const p = players[socket.id];
     if (!p) return;
@@ -415,7 +385,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Switch between Poker & Blackjack (Leader only)
   socket.on('switchMode', (mode) => {
     if (socket.id !== leaderId) return;
     if (mode !== 'poker' && mode !== 'blackjack') return;
@@ -436,15 +405,6 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
-  // Secret Cheat Mode Toggle (Invisible to all other players)
-  socket.on('toggleSecretCheat', () => {
-    const p = players[socket.id];
-    if (!p) return;
-    p.cheatMode = !p.cheatMode;
-    io.to(socket.id).emit('secretCheatStatus', p.cheatMode);
-  });
-
-  // Start Round (Poker or Blackjack)
   socket.on('startRound', () => {
     if (socket.id !== leaderId) return;
     const fundedPlayers = seatOrder.filter(id => players[id] && players[id].chips > 0);
@@ -454,10 +414,8 @@ io.on('connection', (socket) => {
         io.to(socket.id).emit('playerAction', { name: 'System', action: 'Need at least 2 players with chips for Poker!' });
         return;
       }
-
       deck = createDeck();
       communityCards = [];
-      plannedBoard = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
       pot = 0;
       stage = 'Pre-Flop';
       dealerIndex = (dealerIndex + 1) % seatOrder.length;
@@ -470,25 +428,6 @@ io.on('connection', (socket) => {
         p.allIn = !hasChips;
         p.bet = 0;
         p.actedThisStreet = !hasChips;
-      }
-
-      // Secret Cheat Mode: Guarantee cheater holds the winning hand for this board
-      const cheaterId = seatOrder.find(id => players[id] && players[id].cheatMode && players[id].hand.length === 2);
-      if (cheaterId) {
-        let solvedAll = seatOrder
-          .filter(id => players[id] && players[id].hand.length === 2)
-          .map(id => {
-            const s = Hand.solve(players[id].hand.concat(plannedBoard));
-            s.pid = id;
-            return s;
-          });
-        const best = Hand.winners(solvedAll)[0];
-        if (best && best.pid !== cheaterId) {
-          // Swap cheater's hole cards with the naturally winning hand
-          const temp = players[cheaterId].hand;
-          players[cheaterId].hand = players[best.pid].hand;
-          players[best.pid].hand = temp;
-        }
       }
 
       const sbIdx = seatOrder.length === 2 ? dealerIndex : (dealerIndex + 1) % seatOrder.length;
@@ -504,7 +443,6 @@ io.on('connection', (socket) => {
       io.emit('soundEffect', 'deal');
       broadcastState();
     } else {
-      // BLACKJACK DEAL
       if (fundedPlayers.length < 1) {
         io.to(socket.id).emit('playerAction', { name: 'System', action: 'Need at least 1 player with chips!' });
         return;
@@ -529,18 +467,7 @@ io.on('connection', (socket) => {
         pot += ante;
         p.folded = false;
         syncWallet(p);
-        io.emit('throwCoins', { playerId: p.id, amount: ante });
-
-        if (p.cheatMode) {
-          // Deal natural Blackjack (Ace + 10-value card) from the deck
-          const aceIdx = deck.findIndex(c => c[0] === 'A');
-          const ace = aceIdx !== -1 ? deck.splice(aceIdx, 1)[0] : 'As';
-          const tenIdx = deck.findIndex(c => ['K', 'Q', 'J', 'T'].includes(c[0]));
-          const ten = tenIdx !== -1 ? deck.splice(tenIdx, 1)[0] : 'Ks';
-          p.hand = [ace, ten];
-        } else {
-          p.hand = [deck.pop(), deck.pop()];
-        }
+        p.hand = [deck.pop(), deck.pop()];
       }
 
       currentTurnIndex = -1;
@@ -551,7 +478,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Blackjack Hit / Stand
   socket.on('bjAction', (action) => {
     if (gameMode !== 'blackjack' || stage !== 'Blackjack Play') return;
     if (seatOrder[currentTurnIndex] !== socket.id) return;
@@ -587,26 +513,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('chatMessage', (text) => {
-    const sender = players[socket.id];
-    const clean = String(text || '').trim().slice(0, 80);
-    if (!sender || !clean) return;
-
-    // Secret cheat command intercepted silently (never shown to anyone else)
-    if (clean.toLowerCase() === '/god') {
-      sender.cheatMode = !sender.cheatMode;
-      io.to(socket.id).emit('secretCheatStatus', sender.cheatMode);
-      return;
-    }
-
-    io.emit('chatMessage', {
-      playerId: sender.id,
-      name: sender.name,
-      text: clean,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
-  });
-
   socket.on('playerAction', (data) => {
     if (gameMode !== 'poker' || stage === 'Waiting' || stage === 'Showdown') return;
     if (seatOrder[currentTurnIndex] !== socket.id) return;
@@ -635,7 +541,6 @@ io.on('connection', (socket) => {
         p.actedThisStreet = true;
         syncWallet(p);
         io.emit('soundEffect', 'chip');
-        io.emit('throwCoins', { playerId: p.id, amount: actual });
         io.emit('playerAction', { name: p.name, action: `Calls $${actual}` });
       }
       checkStreetComplete();
@@ -661,7 +566,6 @@ io.on('connection', (socket) => {
       }
       p.actedThisStreet = true;
       io.emit('soundEffect', 'chip');
-      io.emit('throwCoins', { playerId: p.id, amount: actual });
       io.emit('playerAction', { name: p.name, action: `Raises to $${p.bet}` });
       checkStreetComplete();
     }
@@ -689,3 +593,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => console.log(`Casino server running on port ${PORT}`));
+
+  
