@@ -107,38 +107,6 @@
       overflow: hidden;
     }
 
-    /* Left Side: Past Winners */
-    .winners-sidebar {
-      position: absolute;
-      left: 14px;
-      top: 14px;
-      bottom: 14px;
-      width: 210px;
-      background: rgba(11, 17, 15, 0.85);
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      z-index: 30;
-    }
-    .sidebar-title {
-      font-family: 'Cinzel', serif;
-      font-size: 13px;
-      color: #facc15;
-      border-bottom: 1px solid rgba(250, 204, 21, 0.25);
-      padding-bottom: 8px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .winners-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .winner-item { background: rgba(255, 255, 255, 0.04); border-left: 3px solid #22c55e; padding: 7px 9px; border-radius: 6px; font-size: 12px; }
-    .winner-item-top { display: flex; justify-content: space-between; font-weight: 700; color: #f8fafc; }
-    .winner-amt { color: #4ade80; }
-    .winner-hand { color: #94a3b8; font-size: 11px; margin-top: 2px; }
-
     /* Center Table */
     .arena { position: relative; flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; }
     .poker-table {
@@ -234,21 +202,6 @@
     .tag-bb { background: #f97316; color: #000; }
     .crown-tag { position: absolute; top: -11px; left: -6px; font-size: 14px; }
 
-    .seat-bubble {
-      position: absolute; top: -36px; background: #ffffff; color: #0f172a; font-weight: 700; font-size: 12px;
-      padding: 4px 10px; border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,0.6); white-space: nowrap; z-index: 60;
-      animation: bubbleFloat 3.2s forwards ease-out;
-    }
-    @keyframes bubbleFloat { 0% { opacity: 0; transform: translateY(8px) scale(0.8); } 12% { opacity: 1; transform: translateY(0) scale(1); } 80% { opacity: 1; transform: translateY(-4px); } 100% { opacity: 0; transform: translateY(-14px); } }
-
-    .flying-coin {
-      position: fixed; width: 22px; height: 22px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 60%, #a16207 100%);
-      border: 2px dashed #ffffff; color: #713f12; font-weight: 900; font-size: 11px;
-      display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 12px rgba(0,0,0,0.7);
-      pointer-events: none; z-index: 1500;
-    }
-
     #winnerBanner {
       position: absolute; top: 12%; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.95), transparent);
       border-top: 2px solid #facc15; border-bottom: 2px solid #facc15; color: #fde047;
@@ -258,22 +211,6 @@
       position: absolute; bottom: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid #475569;
       padding: 4px 14px; border-radius: 999px; font-size: 12px; color: #cbd5e1; z-index: 10;
     }
-
-    /* Chat Drawer */
-    .chat-drawer {
-      position: absolute; right: 14px; top: 14px; bottom: 14px; width: 250px;
-      background: rgba(11, 17, 15, 0.92); border: 1px solid rgba(212, 175, 55, 0.4);
-      border-radius: 14px; padding: 12px; display: flex; flex-direction: column; z-index: 40;
-      transition: transform 0.25s ease;
-    }
-    .chat-drawer.closed { transform: translateX(280px); }
-    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; font-size: 12px; }
-    .chat-msg { background: rgba(255,255,255,0.05); padding: 5px 8px; border-radius: 6px; word-break: break-word; }
-    .chat-msg strong { color: #facc15; }
-    .emoji-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-    .emoji-btn { background: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 4px 7px; font-size: 13px; cursor: pointer; }
-    .chat-input-row { display: flex; gap: 6px; }
-    .chat-input-row input { flex: 1; padding: 7px 9px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 12px; }
 
     /* Bottom Dashboard */
     .dashboard {
@@ -338,20 +275,12 @@
     <div style="display:flex; gap:8px; align-items:center;">
       <button class="btn btn-ui" style="padding:5px 10px;" id="dealerPrefBtn" onclick="toggleMyDealerPref()">👑 Dealer: ON</button>
       <button class="btn btn-ui" style="padding:5px 10px;" onclick="toggleMute()" id="muteBtn">🔊</button>
-      <button class="btn btn-ui" style="padding:5px 10px;" onclick="toggleChat()">💬 Chat</button>
       <div style="font-size:13px; color:#4ade80; font-weight:800;" id="myBankroll">Stack: $1,000</div>
     </div>
   </div>
 
   <!-- Main Arena -->
   <div class="main-stage">
-    <div class="winners-sidebar">
-      <div class="sidebar-title">🏆 Past Winners</div>
-      <div class="winners-list" id="winnersList">
-        <div style="color:#64748b; font-size:12px;">No hands completed yet.</div>
-      </div>
-    </div>
-
     <div class="arena">
       <div id="winnerBanner"></div>
       <div class="poker-table">
@@ -366,27 +295,6 @@
 
         <div id="actionToast">Waiting for Table Leader to deal...</div>
         <div class="seats-layer" id="seatsLayer"></div>
-      </div>
-    </div>
-
-    <!-- Chat & Emoji Taunts -->
-    <div class="chat-drawer closed" id="chatDrawer">
-      <div class="sidebar-title" style="justify-content:space-between;">
-        <span>💬 Table Banter</span>
-        <span style="cursor:pointer; color:#94a3b8;" onclick="toggleChat()">✕</span>
-      </div>
-      <div class="chat-messages" id="chatMessages"></div>
-      <div class="emoji-bar">
-        <button class="emoji-btn" onclick="sendQuickTaunt('😂')">😂</button>
-        <button class="emoji-btn" onclick="sendQuickTaunt('🔥')">🔥</button>
-        <button class="emoji-btn" onclick="sendQuickTaunt('😎')">😎</button>
-        <button class="emoji-btn" onclick="sendQuickTaunt('😭')">😭</button>
-        <button class="emoji-btn" onclick="sendQuickTaunt('🤡 Bluff!')">🤡 Bluff!</button>
-        <button class="emoji-btn" onclick="sendQuickTaunt('💸 Easy!')">💸 Easy!</button>
-      </div>
-      <div class="chat-input-row">
-        <input id="chatInput" type="text" placeholder="Tease friends..." maxlength="80" />
-        <button class="btn btn-raise" style="padding:6px 10px;" onclick="sendChat()">Send</button>
       </div>
     </div>
   </div>
@@ -431,7 +339,6 @@
     let latestPlayers = [];
     let currentGameMode = 'poker';
     let myWantsDealer = true;
-    let secretCheatActive = false;
     let soundMuted = false;
     let audioCtx = null;
 
@@ -443,20 +350,6 @@
 
     const savedNickname = localStorage.getItem('royal_poker_name');
     if (savedNickname) document.getElementById('playerName').value = savedNickname;
-
-    // Secret Keyboard Shortcut: Ctrl + Shift + G
-    document.addEventListener('keydown', (e) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault();
-        socket.emit('toggleSecretCheat');
-      }
-    });
-
-    socket.on('secretCheatStatus', (status) => {
-      secretCheatActive = status;
-      const bankEl = document.getElementById('myBankroll');
-      bankEl.style.textDecoration = status ? 'underline dotted #facc15' : 'none';
-    });
 
     function playSound(type) {
       if (soundMuted) return;
@@ -497,7 +390,6 @@
       soundMuted = !soundMuted;
       document.getElementById('muteBtn').innerText = soundMuted ? '🔇' : '🔊';
     }
-    function toggleChat() { document.getElementById('chatDrawer').classList.toggle('closed'); }
 
     function toggleMyDealerPref() {
       myWantsDealer = !myWantsDealer;
@@ -520,7 +412,6 @@
 
     socket.on('soundEffect', (type) => playSound(type));
     document.getElementById('playerName').addEventListener('keypress', (e) => { if (e.key === 'Enter') joinTable(); });
-    document.getElementById('chatInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') sendChat(); });
 
     function joinTable() {
       const name = document.getElementById('playerName').value.trim() || 'Player';
@@ -536,251 +427,4 @@
     function sendAction(type, amount = 0) { socket.emit('playerAction', { type, amount }); }
     function customRaise() {
       const amt = prompt('Enter raise amount above current bet:');
-      if (amt && !isNaN(amt) && Number(amt) > 0) sendAction('raise', Number(amt));
-    }
-
-    function openBankModal() {
-      document.getElementById('grantPlayerSelect').innerHTML = latestPlayers.map(p => `<option value="${p.id}">${p.name} ($${p.chips})</option>`).join('');
-      document.getElementById('bankModal').style.display = 'flex';
-    }
-    function closeBankModal() { document.getElementById('bankModal').style.display = 'none'; }
-    function submitBankGrant() {
-      socket.emit('leaderGrantChips', {
-        targetId: document.getElementById('grantPlayerSelect').value,
-        amount: Number(document.getElementById('grantAmountInput').value)
-      });
-      closeBankModal();
-    }
-
-    function sendChat() {
-      const input = document.getElementById('chatInput');
-      if (input.value.trim()) {
-        socket.emit('chatMessage', input.value.trim());
-        input.value = '';
-      }
-    }
-    function sendQuickTaunt(msg) { socket.emit('chatMessage', msg); }
-
-    socket.on('chatMessage', (data) => {
-      const box = document.getElementById('chatMessages');
-      const div = document.createElement('div');
-      div.className = 'chat-msg';
-      div.innerHTML = `<strong>${data.name}:</strong> ${data.text}`;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-
-      const seatEl = document.getElementById(`seat-${data.playerId}`);
-      if (seatEl) {
-        const old = seatEl.querySelector('.seat-bubble');
-        if (old) old.remove();
-        const bubble = document.createElement('div');
-        bubble.className = 'seat-bubble';
-        bubble.innerText = data.text;
-        seatEl.appendChild(bubble);
-        setTimeout(() => bubble.remove(), 3200);
-      }
-    });
-
-    socket.on('throwCoins', ({ playerId, amount }) => {
-      const seatEl = document.getElementById(`seat-${playerId}`);
-      const potEl = document.getElementById('potLabel');
-      if (!seatEl || !potEl) return;
-      const startRect = seatEl.getBoundingClientRect();
-      const endRect = potEl.getBoundingClientRect();
-      const startX = startRect.left + startRect.width / 2;
-      const startY = startRect.top + startRect.height / 2;
-      const targetX = endRect.left + endRect.width / 2;
-      const targetY = endRect.top + endRect.height / 2;
-      const count = Math.min(7, Math.max(3, Math.ceil(amount / 25)));
-
-      for (let i = 0; i < count; i++) {
-        const coin = document.createElement('div');
-        coin.className = 'flying-coin';
-        coin.innerText = '$';
-        const arcX = (startX + targetX) / 2 + (Math.random() - 0.5) * 140;
-        const arcY = Math.min(startY, targetY) - (40 + Math.random() * 75);
-        const spin = (Math.random() > 0.5 ? 1 : -1) * (360 + Math.floor(Math.random() * 540));
-        coin.style.left = `${startX + (Math.random() - 0.5) * 24}px`;
-        coin.style.top = `${startY + (Math.random() - 0.5) * 20}px`;
-        document.body.appendChild(coin);
-
-        const anim = coin.animate([
-          { transform: 'translate(0, 0) scale(1.15) rotate(0deg)', opacity: 1, offset: 0 },
-          { transform: `translate(${arcX - startX}px, ${arcY - startY}px) scale(1.35) rotate(${spin * 0.55}deg)`, opacity: 1, offset: 0.48 },
-          { transform: `translate(${(targetX + (Math.random() - 0.5) * 60) - startX}px, ${(targetY + (Math.random() - 0.5) * 24) - startY}px) scale(0.75) rotate(${spin}deg)`, opacity: 0.85, offset: 1 }
-        ], {
-          duration: 520 + Math.random() * 260,
-          delay: i * (45 + Math.random() * 40),
-          easing: `cubic-bezier(${(0.2 + Math.random() * 0.25).toFixed(2)}, ${(0.7 + Math.random() * 0.25).toFixed(2)}, 0.35, 1)`,
-          fill: 'forwards'
-        });
-        anim.onfinish = () => coin.remove();
-      }
-    });
-
-    function renderChipStacksHTML(amount, maxStacks = 4) {
-      if (!amount || amount <= 0) return '';
-      let rem = amount;
-      const denoms = [
-        { val: 500, cls: 'chip-black' }, { val: 100, cls: 'chip-red' },
-        { val: 25, cls: 'chip-green' }, { val: 10, cls: 'chip-blue' }
-      ];
-      let stacks = [];
-      for (let d of denoms) {
-        const count = Math.min(6, Math.floor(rem / d.val));
-        if (count > 0) {
-          rem -= count * d.val;
-          let chips = '';
-          for (let c = 0; c < count; c++) chips += `<div class="casino-chip ${d.cls}"></div>`;
-          stacks.push(`<div class="chip-stack">${chips}</div>`);
-        }
-        if (stacks.length >= maxStacks) break;
-      }
-      return stacks.join('');
-    }
-
-    function createCardHTML(code, small = false) {
-      if (code === 'BACK') return `<div class="card-back ${small ? 'small' : ''}"></div>`;
-      const suitMap = { h: '♥', d: '♦', c: '♣', s: '♠' };
-      const val = code[0] === 'T' ? '10' : code[0];
-      const suitChar = suitMap[code[1]];
-      const isRed = code[1] === 'h' || code[1] === 'd';
-      const style = small ? 'width:38px;height:54px;padding:3px 4px;' : '';
-      return `
-        <div class="playing-card ${isRed ? 'red' : 'black'}" style="${style}">
-          <div class="card-top">${val}${suitChar}</div>
-          <div class="card-center" style="${small ? 'font-size:16px;' : ''}">${suitChar}</div>
-          <div class="card-bottom">${val}${suitChar}</div>
-        </div>
-      `;
-    }
-
-    const seatCoords = [
-      { top: '104%', left: '50%' }, { top: '82%', left: '8%' },
-      { top: '18%', left: '8%' }, { top: '-6%', left: '50%' },
-      { top: '18%', left: '92%' }, { top: '82%', left: '92%' }
-    ];
-
-    socket.on('yourHand', (data) => {
-      document.getElementById('myCards').innerHTML = data.hand.map(c => createCardHTML(c)).join('');
-      document.getElementById('handRank').innerText = data.rank;
-    });
-
-    socket.on('roundReset', () => {
-      document.getElementById('winnerBanner').style.display = 'none';
-      document.getElementById('actionToast').innerText = 'New hand started!';
-    });
-
-    socket.on('playerAction', (data) => {
-      document.getElementById('actionToast').innerText = `${data.name}: ${data.action}`;
-    });
-
-    socket.on('roundWinner', (text) => {
-      playSound('win');
-      const banner = document.getElementById('winnerBanner');
-      banner.innerText = '🏆 ' + text + ' 🏆';
-      banner.style.display = 'block';
-    });
-
-    socket.on('updateTable', (state) => {
-      latestPlayers = state.players;
-      currentGameMode = state.gameMode;
-      const isBJ = state.gameMode === 'blackjack';
-
-      document.getElementById('brandTitle').innerText = isBJ ? '🃏 ROYAL BLACKJACK 21' : '♠ ROYAL HOLD\'EM ♦';
-      document.getElementById('btnSwitchMode').innerText = isBJ ? 'Switch to Poker' : 'Switch to Blackjack';
-      document.getElementById('pokerControls').style.display = isBJ ? 'none' : 'flex';
-      document.getElementById('bjControls').style.display = isBJ ? 'flex' : 'none';
-
-      document.getElementById('potLabel').innerHTML = isBJ && state.bjDealerScore
-        ? `DEALER HAND: ${state.bjDealerScore} | POT: $<span id="potAmount">${state.pot}</span>`
-        : `POT: $<span id="potAmount">${state.pot}</span>`;
-      document.getElementById('boardChipPiles').innerHTML = renderChipStacksHTML(state.pot, 5);
-      document.getElementById('stageText').innerText = state.stage;
-      document.getElementById('leaderControls').style.display = (state.leaderId === myId) ? 'flex' : 'none';
-
-      const winnersList = document.getElementById('winnersList');
-      if (state.winnerHistory && state.winnerHistory.length > 0) {
-        winnersList.innerHTML = state.winnerHistory.map(w => `
-          <div class="winner-item">
-            <div class="winner-item-top"><span>${w.winner}</span><span class="winner-amt">+$${w.amount}</span></div>
-            <div class="winner-hand">${w.hand} • ${w.time}</div>
-          </div>
-        `).join('');
-      }
-
-      // Render Board (5 slots for Poker, dynamic Dealer hand for Blackjack)
-      let boardHTML = '';
-      if (isBJ) {
-        boardHTML = state.communityCards.length > 0
-          ? state.communityCards.map(c => createCardHTML(c)).join('')
-          : '<div class="card-slot"></div><div class="card-slot"></div>';
-      } else {
-        for (let i = 0; i < 5; i++) {
-          boardHTML += state.communityCards[i] ? createCardHTML(state.communityCards[i]) : '<div class="card-slot"></div>';
-        }
-      }
-      document.getElementById('communityBoard').innerHTML = boardHTML;
-
-      const me = state.players.find(p => p.id === myId);
-      const isMyTurn = state.activePlayerId === myId;
-      const toCall = me ? Math.max(0, state.currentBet - me.bet) : 0;
-
-      ['btnFold', 'btnCheckCall', 'btnRaise20', 'btnRaise50', 'btnCustomRaise'].forEach(id => document.getElementById(id).disabled = !isMyTurn);
-      ['btnBjHit', 'btnBjStand'].forEach(id => document.getElementById(id).disabled = !isMyTurn);
-
-      document.getElementById('btnCheckCall').innerText = toCall > 0 ? `Call $${Math.min(toCall, me ? me.chips : 0)}` : 'Check';
-
-      const turnLabel = document.getElementById('turnStatusLabel');
-      if (isMyTurn) {
-        turnLabel.innerText = '★ YOUR TURN TO ACT ★';
-        turnLabel.style.color = '#4ade80';
-      } else {
-        const activePlayer = state.players.find(p => p.id === state.activePlayerId);
-        turnLabel.innerText = activePlayer ? `Waiting for ${activePlayer.name}...` : 'Your Hand';
-        turnLabel.style.color = '#94a3b8';
-      }
-
-      let orderedPlayers = [...state.players];
-      const myIdx = orderedPlayers.findIndex(p => p.id === myId);
-      if (myIdx > 0) orderedPlayers = orderedPlayers.slice(myIdx).concat(orderedPlayers.slice(0, myIdx));
-
-      document.getElementById('seatsLayer').innerHTML = orderedPlayers.map((p, idx) => {
-        if (p.id === myId) {
-          document.getElementById('myBankroll').innerText = `Stack: $${p.chips}${p.isLeader ? ' (👑)' : ''}`;
-        }
-        const pos = seatCoords[idx % seatCoords.length];
-        let cardsHTML = '';
-        if (p.revealedHand) cardsHTML = p.revealedHand.map(c => createCardHTML(c, true)).join('');
-        else if (p.hasCards && !p.folded && p.id !== myId) cardsHTML = '<div class="card-back small"></div><div class="card-back small"></div>';
-
-        let roleBadge = '';
-        if (p.isDealer) roleBadge = '<div class="role-tag tag-d">D</div>';
-        else if (p.isSB) roleBadge = '<div class="role-tag tag-sb">SB</div>';
-        else if (p.isBB) roleBadge = '<div class="role-tag tag-bb">BB</div>';
-
-        const betHTML = p.bet > 0
-          ? `<div class="seat-bet-container"><div style="display:flex; gap:2px;">${renderChipStacksHTML(p.bet, 2)}</div><span class="seat-bet-text">$${p.bet}</span></div>`
-          : '';
-
-        return `
-          <div id="seat-${p.id}" class="seat ${p.folded ? 'folded' : ''} ${p.isTurn ? 'active-turn' : ''}" style="top:${pos.top}; left:${pos.left};">
-            <div class="virtual-chair">
-              <div class="chair-backrest"></div>
-              <div class="player-avatar">🕴️</div>
-              <div class="seat-cards">${cardsHTML}</div>
-              <div class="seat-badge">
-                ${p.isLeader ? '<div class="crown-tag" title="Table Leader">👑</div>' : ''}
-                ${roleBadge}
-                <div class="seat-name">${p.name} ${p.bjScore ? `(${p.bjScore})` : ''}</div>
-                <div class="seat-chips">$${p.chips} ${p.allIn ? '(ALL-IN)' : ''}</div>
-              </div>
-              ${betHTML}
-            </div>
-          </div>
-        `;
-      }).join('');
-    });
-  </script>
-</body>
-</html>
+      if (amt && !isNaN(amt) && Number(amt) > 0) sendAction('raise', Number(amt)
