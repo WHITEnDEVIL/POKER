@@ -427,4 +427,174 @@
     function sendAction(type, amount = 0) { socket.emit('playerAction', { type, amount }); }
     function customRaise() {
       const amt = prompt('Enter raise amount above current bet:');
-      if (amt && !isNaN(amt) && Number(amt) > 0) sendAction('raise', Number(amt)
+      if (amt && !isNaN(amt) && Number(amt) > 0) sendAction('raise', Number(amt));
+    }
+
+    function openBankModal() {
+      document.getElementById('grantPlayerSelect').innerHTML = latestPlayers.map(p => `<option value="${p.id}">${p.name} ($${p.chips})</option>`).join('');
+      document.getElementById('bankModal').style.display = 'flex';
+    }
+    function closeBankModal() { document.getElementById('bankModal').style.display = 'none'; }
+    function submitBankGrant() {
+      socket.emit('leaderGrantChips', {
+        targetId: document.getElementById('grantPlayerSelect').value,
+        amount: Number(document.getElementById('grantAmountInput').value)
+      });
+      closeBankModal();
+    }
+
+    function renderChipStacksHTML(amount, maxStacks = 4) {
+      if (!amount || amount <= 0) return '';
+      let rem = amount;
+      const denoms = [
+        { val: 500, cls: 'chip-black' }, { val: 100, cls: 'chip-red' },
+        { val: 25, cls: 'chip-green' }, { val: 10, cls: 'chip-blue' }
+      ];
+      let stacks = [];
+      for (let d of denoms) {
+        const count = Math.min(6, Math.floor(rem / d.val));
+        if (count > 0) {
+          rem -= count * d.val;
+          let chips = '';
+          for (let c = 0; c < count; c++) chips += `<div class="casino-chip ${d.cls}"></div>`;
+          stacks.push(`<div class="chip-stack">${chips}</div>`);
+        }
+        if (stacks.length >= maxStacks) break;
+      }
+      return stacks.join('');
+    }
+
+    function createCardHTML(code, small = false) {
+      if (code === 'BACK') return `<div class="card-back ${small ? 'small' : ''}"></div>`;
+      const suitMap = { h: '♥', d: '♦', c: '♣', s: '♠' };
+      const val = code[0] === 'T' ? '10' : code[0];
+      const suitChar = suitMap[code[1]];
+      const isRed = code[1] === 'h' || code[1] === 'd';
+      const style = small ? 'width:38px;height:54px;padding:3px 4px;' : '';
+      return `
+        <div class="playing-card ${isRed ? 'red' : 'black'}" style="${style}">
+          <div class="card-top">${val}${suitChar}</div>
+          <div class="card-center" style="${small ? 'font-size:16px;' : ''}">${suitChar}</div>
+          <div class="card-bottom">${val}${suitChar}</div>
+        </div>
+      `;
+    }
+
+    const seatCoords = [
+      { top: '104%', left: '50%' }, { top: '82%', left: '8%' },
+      { top: '18%', left: '8%' }, { top: '-6%', left: '50%' },
+      { top: '18%', left: '92%' }, { top: '82%', left: '92%' }
+    ];
+
+    socket.on('yourHand', (data) => {
+      document.getElementById('myCards').innerHTML = data.hand.map(c => createCardHTML(c)).join('');
+      document.getElementById('handRank').innerText = data.rank;
+    });
+
+    socket.on('roundReset', () => {
+      document.getElementById('winnerBanner').style.display = 'none';
+      document.getElementById('actionToast').innerText = 'New hand started!';
+    });
+
+    socket.on('playerAction', (data) => {
+      document.getElementById('actionToast').innerText = `${data.name}: ${data.action}`;
+    });
+
+    socket.on('roundWinner', (text) => {
+      playSound('win');
+      const banner = document.getElementById('winnerBanner');
+      banner.innerText = '🏆 ' + text + ' 🏆';
+      banner.style.display = 'block';
+    });
+
+    socket.on('updateTable', (state) => {
+      latestPlayers = state.players;
+      currentGameMode = state.gameMode;
+      const isBJ = state.gameMode === 'blackjack';
+
+      document.getElementById('brandTitle').innerText = isBJ ? '🃏 ROYAL BLACKJACK 21' : '♠ ROYAL HOLD\'EM ♦';
+      document.getElementById('btnSwitchMode').innerText = isBJ ? 'Switch to Poker' : 'Switch to Blackjack';
+      document.getElementById('pokerControls').style.display = isBJ ? 'none' : 'flex';
+      document.getElementById('bjControls').style.display = isBJ ? 'flex' : 'none';
+
+      document.getElementById('potLabel').innerHTML = isBJ && state.bjDealerScore
+        ? `DEALER HAND: ${state.bjDealerScore} | POT: $<span id="potAmount">${state.pot}</span>`
+        : `POT: $<span id="potAmount">${state.pot}</span>`;
+      document.getElementById('boardChipPiles').innerHTML = renderChipStacksHTML(state.pot, 5);
+      document.getElementById('stageText').innerText = state.stage;
+      document.getElementById('leaderControls').style.display = (state.leaderId === myId) ? 'flex' : 'none';
+
+      let boardHTML = '';
+      if (isBJ) {
+        boardHTML = state.communityCards.length > 0
+          ? state.communityCards.map(c => createCardHTML(c)).join('')
+          : '<div class="card-slot"></div><div class="card-slot"></div>';
+      } else {
+        for (let i = 0; i < 5; i++) {
+          boardHTML += state.communityCards[i] ? createCardHTML(state.communityCards[i]) : '<div class="card-slot"></div>';
+        }
+      }
+      document.getElementById('communityBoard').innerHTML = boardHTML;
+
+      const me = state.players.find(p => p.id === myId);
+      const isMyTurn = state.activePlayerId === myId;
+      const toCall = me ? Math.max(0, state.currentBet - me.bet) : 0;
+
+      ['btnFold', 'btnCheckCall', 'btnRaise20', 'btnRaise50', 'btnCustomRaise'].forEach(id => document.getElementById(id).disabled = !isMyTurn);
+      ['btnBjHit', 'btnBjStand'].forEach(id => document.getElementById(id).disabled = !isMyTurn);
+
+      document.getElementById('btnCheckCall').innerText = toCall > 0 ? `Call $${Math.min(toCall, me ? me.chips : 0)}` : 'Check';
+
+      const turnLabel = document.getElementById('turnStatusLabel');
+      if (isMyTurn) {
+        turnLabel.innerText = '★ YOUR TURN TO ACT ★';
+        turnLabel.style.color = '#4ade80';
+      } else {
+        const activePlayer = state.players.find(p => p.id === state.activePlayerId);
+        turnLabel.innerText = activePlayer ? `Waiting for ${activePlayer.name}...` : 'Your Hand';
+        turnLabel.style.color = '#94a3b8';
+      }
+
+      let orderedPlayers = [...state.players];
+      const myIdx = orderedPlayers.findIndex(p => p.id === myId);
+      if (myIdx > 0) orderedPlayers = orderedPlayers.slice(myIdx).concat(orderedPlayers.slice(0, myIdx));
+
+      document.getElementById('seatsLayer').innerHTML = orderedPlayers.map((p, idx) => {
+        if (p.id === myId) {
+          document.getElementById('myBankroll').innerText = `Stack: $${p.chips}${p.isLeader ? ' (👑)' : ''}`;
+        }
+        const pos = seatCoords[idx % seatCoords.length];
+        let cardsHTML = '';
+        if (p.revealedHand) cardsHTML = p.revealedHand.map(c => createCardHTML(c, true)).join('');
+        else if (p.hasCards && !p.folded && p.id !== myId) cardsHTML = '<div class="card-back small"></div><div class="card-back small"></div>';
+
+        let roleBadge = '';
+        if (p.isDealer) roleBadge = '<div class="role-tag tag-d">D</div>';
+        else if (p.isSB) roleBadge = '<div class="role-tag tag-sb">SB</div>';
+        else if (p.isBB) roleBadge = '<div class="role-tag tag-bb">BB</div>';
+
+        const betHTML = p.bet > 0
+          ? `<div class="seat-bet-container"><div style="display:flex; gap:2px;">${renderChipStacksHTML(p.bet, 2)}</div><span class="seat-bet-text">$${p.bet}</span></div>`
+          : '';
+
+        return `
+          <div id="seat-${p.id}" class="seat ${p.folded ? 'folded' : ''} ${p.isTurn ? 'active-turn' : ''}" style="top:${pos.top}; left:${pos.left};">
+            <div class="virtual-chair">
+              <div class="chair-backrest"></div>
+              <div class="player-avatar">🕴️</div>
+              <div class="seat-cards">${cardsHTML}</div>
+              <div class="seat-badge">
+                ${p.isLeader ? '<div class="crown-tag" title="Table Leader">👑</div>' : ''}
+                ${roleBadge}
+                <div class="seat-name">${p.name} ${p.bjScore ? `(${p.bjScore})` : ''}</div>
+                <div class="seat-chips">$${p.chips} ${p.allIn ? '(ALL-IN)' : ''}</div>
+              </div>
+              ${betHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+    });
+  </script>
+</body>
+</html>
